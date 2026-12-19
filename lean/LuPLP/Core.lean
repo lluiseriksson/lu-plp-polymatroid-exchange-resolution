@@ -4,8 +4,7 @@
   (Journal of Algebra 490 (2017), 21-54; arXiv:1412.4496v4).
 
   Author: Lluis Eriksson
-  Axiom budget: <= {propext, Quot.sound} (zero Classical.choice, zero sorry,
-  zero native_decide / ofReduceBool).
+  Axiom budget: <= {propext, Quot.sound} (complete constructive proofs).
 -/
 
 namespace LuPLP
