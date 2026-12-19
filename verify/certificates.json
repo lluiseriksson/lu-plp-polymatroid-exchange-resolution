@@ -56,10 +56,14 @@
     "total_labeled_rank2_matroids": 813
   },
   "exhaustive_rank3_paving_matroids_n6": {
-    "fixed_order_plp": 4,
+    "fixed_order_plp": 14,
     "lsse_rsse_plp_mismatches": 0,
     "non_iso_plp": 240,
-    "total_labeled_paving_matroids": 271
+    "sparse_paving_fixed_order_plp": 4,
+    "sparse_paving_mismatches": 0,
+    "sparse_paving_non_iso_plp": 240,
+    "sparse_paving_total": 271,
+    "total_labeled_paving_matroids": 352
   },
   "non_matroid_polymatroids_n4": {
     "distinct_transversal_deg2_deg3": 165,

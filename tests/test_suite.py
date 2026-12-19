@@ -143,7 +143,8 @@ def test_certificates_schema_integrity():
     assert cert["exhaustive_matroids_n1_to_n5"]["total_mismatches"] == 0
     assert cert["exhaustive_rank2_matroids_n6"]["total_labeled_rank2_matroids"] == 813
     assert cert["exhaustive_rank2_matroids_n6"]["lsse_rsse_plp_mismatches"] == 0
-    assert cert["exhaustive_rank3_paving_matroids_n6"]["total_labeled_paving_matroids"] == 271
+    assert cert["exhaustive_rank3_paving_matroids_n6"]["total_labeled_paving_matroids"] == 352
+    assert cert["exhaustive_rank3_paving_matroids_n6"]["sparse_paving_total"] == 271
     assert cert["exhaustive_rank3_paving_matroids_n6"]["lsse_rsse_plp_mismatches"] == 0
     assert cert["non_matroid_polymatroids_n4"]["transversal_mismatches"] == 0
     assert cert["non_matroid_polymatroids_n4"]["two_cut_mismatches"] == 0

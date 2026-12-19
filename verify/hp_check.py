@@ -52,12 +52,20 @@ def main():
     r2 = cert["exhaustive_rank2_matroids_n6"]
     assert expected_r2_n6 == 813
     assert r2["total_labeled_rank2_matroids"] == expected_r2_n6
-    assert r2["non_iso_plp"] == 15  # 6! / (2^3 * 3!) = 15 labelings of D_4 = N_6
+    assert r2["non_iso_plp"] == 15  # 6! / (2^3 * 3!) = 15 labelings of B_{2,2} = N_6
     assert r2["iso_plp"] == expected_r2_n6 - 15
     assert r2["lsse_rsse_plp_mismatches"] == 0
     fr6 = Fraction(r2["fixed_order_plp_ratio"])
     assert fr6 == Fraction(312, 813)
     assert abs(mp.mpf(312) / mp.mpf(813) - mp.mpf(fr6.numerator) / mp.mpf(fr6.denominator)) < mp.mpf("1e-48")
+
+    # 2b. Cross-check n=6 rank-3 paving total: 271 sparse + 6 + 15 + 60 = 352
+    pav = cert["exhaustive_rank3_paving_matroids_n6"]
+    assert pav["sparse_paving_total"] == 271
+    assert pav["total_labeled_paving_matroids"] == 271 + 6 + 15 + 60 == 352
+    assert pav["fixed_order_plp"] == 14
+    assert pav["non_iso_plp"] == 240
+    assert pav["lsse_rsse_plp_mismatches"] == 0
 
     # 3. Cross-check Theorem 4 product family base counts |B(I_1 I_2)| = 4n - 4 and face sizes 2n - 4
     prod = cert["theorem4_product_question"]["deg3_counterexample_family_n4_to_n8"]

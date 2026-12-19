@@ -304,43 +304,75 @@ def run_all_checks():
         "fixed_order_plp_ratio": str(Fraction(n6_plp, n6_tot)),
     }
 
-    # 3. Exhaustive rank-3 paving matroids on n=6
+    # 3. Exhaustive rank-3 paving matroids on n=6 (all 352; 271 sparse paving + 81 non-sparse)
+    #    A rank-3 matroid on [6] is paving iff every 2-element subset is independent,
+    #    equivalently its nontrivial hyperplanes (lines of size >= 3) have pairwise intersection <= 1.
     triples6 = list(combinations(range(6), 3))
-    paving_sets = [[]]
+    lines3 = [frozenset(c) for c in combinations(range(6), 3)]
+    lines4 = [frozenset(c) for c in combinations(range(6), 4)]
+    lines5 = [frozenset(c) for c in combinations(range(6), 5)]
+
+    # Build all valid hyperplane collections for rank-3 paving matroids on [6]:
+    # (a) Sparse paving: 0..4 lines of size 3 with pairwise intersection <= 1 (271)
+    sparse_hyperplanes = [[]]
     for k in range(1, 5):
-        for comb in combinations(triples6, k):
-            ok = True
-            for i in range(len(comb)):
-                for j in range(i + 1, len(comb)):
-                    if len(set(comb[i]) & set(comb[j])) >= 2:
-                        ok = False
-                        break
-                if not ok:
-                    break
-            if ok:
-                paving_sets.append(list(comb))
+        for comb in combinations(lines3, k):
+            if all(len(comb[i] & comb[j]) <= 1 for i in range(k) for j in range(i + 1, k)):
+                sparse_hyperplanes.append(list(comb))
+    # (b) One line of size 5 (6): cannot coexist with any other line of size >= 3
+    nonsparse_hyperplanes = [[L] for L in lines5]
+    # (c) One line of size 4, optionally plus one line of size 3 meeting it in <= 1 element (15 + 60 = 75)
+    for L4 in lines4:
+        nonsparse_hyperplanes.append([L4])
+        for L3 in lines3:
+            if len(L4 & L3) <= 1:
+                nonsparse_hyperplanes.append([L4, L3])
+    all_paving_hyperplanes = sparse_hyperplanes + nonsparse_hyperplanes
+
+    def paving_bases_from_lines(lines):
+        nb = set()
+        for L in lines:
+            for t in combinations(sorted(L), 3):
+                nb.add(t)
+        return [vec_from_tuple(6, t) for t in triples6 if t not in nb]
+
     pav_plp = 0
     pav_non_iso = 0
     pav_mis = 0
-    for nb in paving_sets:
-        nb_set = set(nb)
-        B = [vec_from_tuple(6, t) for t in triples6 if t not in nb_set]
+    sp_plp = 0
+    sp_non_iso = 0
+    sp_mis = 0
+    for idx_hp, lines in enumerate(all_paving_hyperplanes):
+        B = paving_bases_from_lines(lines)
+        assert is_polymatroid_bases(6, B)
         ls = has_lsse(6, B)
         rs = has_rsse(6, B)
         plp = is_plp_in_order(6, B)
+        iso, _ = is_iso_plp(6, B)
         if plp:
             pav_plp += 1
-        if not (ls == rs == plp):
-            pav_mis += 1
-        iso, _ = is_iso_plp(6, B)
         if not iso:
             pav_non_iso += 1
-    assert pav_mis == 0
+        if not (ls == rs == plp):
+            pav_mis += 1
+        if idx_hp < len(sparse_hyperplanes):
+            if plp:
+                sp_plp += 1
+            if not iso:
+                sp_non_iso += 1
+            if not (ls == rs == plp):
+                sp_mis += 1
+    assert pav_mis == 0 and sp_mis == 0
+    assert len(all_paving_hyperplanes) == 352 and len(sparse_hyperplanes) == 271
     cert["exhaustive_rank3_paving_matroids_n6"] = {
-        "total_labeled_paving_matroids": len(paving_sets),
+        "total_labeled_paving_matroids": len(all_paving_hyperplanes),
         "fixed_order_plp": pav_plp,
         "non_iso_plp": pav_non_iso,
         "lsse_rsse_plp_mismatches": pav_mis,
+        "sparse_paving_total": len(sparse_hyperplanes),
+        "sparse_paving_fixed_order_plp": sp_plp,
+        "sparse_paving_non_iso_plp": sp_non_iso,
+        "sparse_paving_mismatches": sp_mis,
     }
 
     # 4. Deterministic non-matroid discrete polymatroid suite (b_i >= 2) on n=4
