@@ -1,0 +1,59 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip pytest mpmath
+      - name: Check SHA256SUMS
+        run: sha256sum --check SHA256SUMS
+      - name: Run zero-float certificate replay
+        run: python verify/verify_zero_float.py --check
+      - name: Run 50-digit mpmath check
+        run: python verify/hp_check.py
+      - name: Run TeX table parity check
+        run: python verify/check_tex_parity.py
+      - name: Run pytest suite
+        run: pytest -v -W error
+
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build Lean 4 library and audit axioms
+        run: |
+          cd lean
+          lake build
+          lake env lean AuditAxioms.lean > audit_out.txt
+          cat audit_out.txt
+          python3 - << 'PY'
+          import pathlib, re
+          for p in pathlib.Path("LuPLP").glob("*.lean"):
+              txt = p.read_text(encoding="utf-8")
+              for bad in ("sorry", "admit", "native_decide", "ofReduceBool"):
+                  assert not re.search(r"\b" + bad + r"\b", txt), f"Forbidden token {bad} in {p}"
+          out = pathlib.Path("audit_out.txt").read_text(encoding="utf-8")
+          lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
+          assert len(lines) == 15, f"Expected 15 audited theorems, got {len(lines)}"
+          allowed = {"propext", "Quot.sound"}
+          for ln in lines:
+              m = re.search(r"\[([^\]]*)\]", ln)
+              axioms = {a.strip() for a in m.group(1).split(",") if a.strip()} if m else set()
+              assert axioms <= allowed, f"Disallowed axiom in line: {ln}"
+          print("LEAN_AXIOM_AUDIT_OK count=15")
+          PY

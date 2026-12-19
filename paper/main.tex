@@ -1,0 +1,539 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\PP}{\mathcal{P}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\bw}{\mathbf{w}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\balpha}{\boldsymbol{\alpha}}
+\newcommand{\bbeta}{\boldsymbol{\beta}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\rev}{\operatorname{rev}}
+\newcommand{\relint}{\operatorname{relint}}
+
+\title{Exchange-Theoretic and Polyhedral Characterization of Pruned Lattice Path Polymatroids: Resolution of Lu's Conjecture}
+\author{Lluis Eriksson\\
+\small Independent Researcher (\texttt{editor@airr.science})}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 2017, Dancheng Lu (\textit{Journal of Algebra} 490, 21-54; arXiv:1412.4496v4) introduced the one-sided (left-sided and right-sided) and two-sided strong symmetric exchange properties for discrete polymatroids on $[n] = \{1, \dots, n\}$, showed that every pruned lattice path (PLP) polymatroid satisfies the two-sided property, and conjectured (Conjecture~1) that being isomorphic to a PLP-polymatroid, satisfying the two-sided strong symmetric exchange property, and satisfying the one-sided strong symmetric exchange property are equivalent. We completely and unconditionally resolve this conjecture in all dimensions $n \ge 1$ and all ranks $d \ge 0$ by proving a strictly stronger fixed-order equivalence: for every discrete polymatroid $\PP$ on $[n]$ of rank $d \ge 0$, in the fixed linear order $1 < 2 < \dots < n$, $\PP$ is a PLP-polymatroid if and only if it satisfies the two-sided strong symmetric exchange property, if and only if it satisfies the left-sided strong symmetric exchange property, and if and only if it satisfies the right-sided strong symmetric exchange property. As an immediate corollary, Conjecture~1 holds in full generality when all three properties are taken up to ground-set isomorphism, and specializing to matroids yields an exchange-theoretic characterization of lattice path matroids both in fixed order and up to isomorphism.
+
+Our proof combines a self-contained exchange-graph component and face factorization, a four-point LSSE separation lemma, a discrete interval-connectivity dichotomy, and facet sufficiency for integral polymatroid base polytopes. Along the way, we correct an error in Example~2.5 of Lu (arXiv:1412.4496v4), showing that $I = (x_1, x_3)(x_2, x_4)$ fails both the left-sided and right-sided strong symmetric exchange properties in $(1, 2, 3, 4)$ and explaining why the auxiliary rank restriction in Proposition~2.7 of Lu is unnecessary. We also negatively resolve Lu's question after Proposition~2.10 on products of PLP-polymatroidal ideals by proving that $n = 4$ and total degree $d = 3$ are jointly sharp thresholds: every product of two PLP-polymatroidal ideals with $n \le 3$ or total degree $d \le 2$ is isomorphic to a PLP-polymatroidal ideal, whereas for every $n \ge 4$ the degree-$3$ product $(x_1, \dots, x_n)(x_1, x_2)(x_2, x_3)$ of two LP-polymatroidal ideals is not isomorphic to any PLP-polymatroidal ideal. Finally, we prove that the symmetry condition in the one-sided exchange axiom is strictly necessary: the rank-$2$ matroids $M_n$ ($n \ge 4$) and $N_n$ ($n \ge 6$) satisfy both left-sided and right-sided strong asymmetric exchange yet fail fixed-order PLP ($n \ge 4$) and even isomorphism to a PLP-polymatroid ($n \ge 6$, sharp among matroids). All combinatorial and exchange-theoretic core lemmas and all-dimension obstruction theorems are formally machine-checked in Lean~4.36.0 (\texttt{Init}-only, axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$), alongside exact zero-float computational verification on finite benchmarks.
+\end{abstract}
+
+\section{Introduction}
+
+Let $[n] = \{1, 2, \dots, n\}$ for an integer $n \ge 1$, and let $\ZZ_+ = \{0, 1, 2, \dots\}$. A nonempty finite set $B \subseteq \ZZ_+^n$ of vectors of constant coordinate sum $d \ge 0$ is the \textit{set of bases} of a discrete polymatroid $\PP$ on $[n]$ of rank $d$ if it satisfies the \textit{symmetric exchange property} \cite{HH02,HH11}: for all $\bu, \bv \in B$ and every $i \in [n]$ with $u_i > v_i$, there exists $j \in [n]$ with $u_j < v_j$ such that both $\bu - \be_i + \be_j \in B$ and $\bv + \be_i - \be_j \in B$, where $\be_1, \dots, \be_n$ denote the standard basis vectors of $\ZZ^n$. The associated discrete polymatroid is $\PP = \{\bu \in \ZZ_+^n : \bu \le \bv \text{ for some } \bv \in B\}$, and its polymatroidal ideal in $S = K[x_1, \dots, x_n]$ over a field $K$ is $I(\PP) = (\bx^{\bu} : \bu \in B)$.
+
+White's conjecture \cite{White80}, extended to discrete polymatroids by Herzog and Hibi \cite{HH02}, asserts that the toric ideal $I_B$ of the base ring $K[B] = K[\mathbf{t}^{\bu} : \bu \in B]$ is generated by quadratic symmetric exchange binomials. Herzog and Hibi \cite{HH02} proved White's conjecture for discrete polymatroids satisfying the \textit{strong symmetric exchange property} (which Herzog, Hibi, and Vladoiu \cite{HHV05} later characterized as the discrete polymatroids of Veronese type), and Schweig \cite{Schweig11} proved White's conjecture for \textit{pruned lattice path polymatroids} (PLP-polymatroids), generalizing lattice path matroids \cite{BMN03,Bonin10}.
+
+To unify and extend these results, Dancheng Lu \cite{Lu17} introduced the \textit{left-sided}, \textit{right-sided}, and \textit{two-sided strong symmetric exchange properties} (LSSE, RSSE, and 2SSE) for discrete polymatroids on the ordered ground set $[n]$. Throughout this paper, theorem, proposition, lemma, and example numbers for \cite{Lu17} refer to the arXiv:1412.4496v4 version (published in \textit{Journal of Algebra} 490 (2017), 21-54). Lu proved that every discrete polymatroid satisfying LSSE or RSSE is sortable and therefore has a Koszul base ring satisfying White's conjecture (\cite[Theorem~1.2]{Lu17}), and showed that every PLP-polymatroid satisfies 2SSE (\cite[Proposition~2.4]{Lu17}). Motivated by this implication and by partial converses for $n = 4$ under an auxiliary rank assumption (\cite[Proposition~2.7]{Lu17}) and for products of interval prime ideals (\cite[Proposition~2.9]{Lu17}), Lu formulated \cite[Conjecture~1]{Lu17}: that for a discrete polymatroid $\PP$, being isomorphic to a PLP-polymatroid, satisfying 2SSE, and satisfying LSSE or RSSE are equivalent.
+
+\subsection{Main Results}
+
+We resolve \cite[Conjecture~1]{Lu17} completely and unconditionally for all $n \ge 1$ and all ranks $d \ge 0$, settle Lu's follow-up question on products of PLP-polymatroidal ideals, correct \cite[Example~2.5]{Lu17}, and establish the sharp necessity of the symmetry hypothesis.
+
+\begin{theorem}[Fixed-Order Characterization of PLP-Polymatroids]\label{thm:main}
+Let $n \ge 1$ and $d \ge 0$ be integers, and let $\PP$ be a discrete polymatroid on $[n] = \{1, \dots, n\}$ of rank $d$ with base set $B = B(\PP) \subseteq \ZZ_+^n$. In the fixed linear order $1 < 2 < \dots < n$, the following four conditions are equivalent:
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item $\PP$ is a pruned lattice path (PLP) polymatroid in the order $1 < 2 < \dots < n$;
+  \item $\PP$ satisfies the two-sided strong symmetric exchange property (2SSE) in the order $1 < 2 < \dots < n$;
+  \item $\PP$ satisfies the left-sided strong symmetric exchange property (LSSE) in the order $1 < 2 < \dots < n$;
+  \item $\PP$ satisfies the right-sided strong symmetric exchange property (RSSE) in the order $1 < 2 < \dots < n$.
+\end{enumerate}
+\end{theorem}
+
+Here we follow \cite[Definition~2.3]{Lu17} (allowing also the trivial rank-$0$ case $d = 0$, where $B = \{\mathbf{0}\}$ and $\ba = \bb = \balpha = \bbeta = \mathbf{0}$). Immediately permuting the ground set $[n]$ resolves \cite[Conjecture~1]{Lu17} in full generality and yields an exchange-theoretic characterization of lattice path matroids.
+
+\begin{corollary}[Resolution of Lu's Conjecture~1 and Matroid Specialization]\label{cor:conj1}
+Let $n \ge 1$ and $d \ge 0$ be integers, and let $\PP$ be a discrete polymatroid on $[n]$ of rank $d$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item The following three conditions are equivalent up to ground-set isomorphism:
+  \begin{enumerate}[label=\textup{(\arabic*)}]
+    \item $\PP$ is isomorphic to a PLP-polymatroid;
+    \item $\PP$ satisfies 2SSE under some linear ordering of $[n]$;
+    \item $\PP$ satisfies LSSE (equivalently, RSSE) under some linear ordering of $[n]$.
+  \end{enumerate}
+  \item In particular, if $M$ is a matroid on $[n]$ (i.e., $B(M) \subseteq \{0, 1\}^n$), then $M$ is a lattice path matroid in the fixed linear order $1 < 2 < \dots < n$ (respectively, isomorphic to a lattice path matroid) if and only if $M$ satisfies LSSE in $1 < 2 < \dots < n$ (respectively, under some linear ordering of $[n]$), if and only if $M$ satisfies RSSE, and if and only if $M$ satisfies 2SSE.
+\end{enumerate}
+\end{corollary}
+
+In \cite[Example~2.5]{Lu17}, Lu asserted that $I = (x_1, x_3)(x_2, x_4)$ on $[4]$ satisfies 2SSE in $(1, 2, 3, 4)$ while not being a PLP-polymatroidal ideal in that order, which motivated the insertion of ``isomorphic to'' in item~(1) of \cite[Conjecture~1]{Lu17} and the auxiliary rank hypothesis in \cite[Proposition~2.7]{Lu17}. Our next result documents that this assertion in Example~2.5 is erroneous.
+
+\begin{proposition}[Correction of Lu's Example~2.5 and Unconditional Proposition~2.7]\label{prop:ex25}
+Let $n = 4$, $d = 2$, and let $\PP$ be the discrete polymatroid of the monomial ideal $I = (x_1, x_3)(x_2, x_4)$ on $[4]$, with base set $B = \{(1,1,0,0), (1,0,0,1), (0,1,1,0), (0,0,1,1)\}$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item In the fixed order $1 < 2 < 3 < 4$, $\PP$ fails both LSSE and RSSE: for $\bu = (0,1,1,0)$ and $\bv = (1,0,0,1)$, LSSE fails at $i = 2$ (unique candidate $j = 1$ yields $\bu - \be_2 + \be_1 = (1,0,1,0) \notin B$) and RSSE fails at $i = 3$ (unique candidate $j = 4$ yields $\bu - \be_3 + \be_4 = (0,1,0,1) \notin B$).
+  \item Transposing coordinates $2$ and $3$ maps $I$ to the LP-polymatroidal ideal $(x_1, x_2)(x_3, x_4)$. Consequently, under the literal mixed reading of \cite[Conjecture~1]{Lu17} in which item~(1) permits ground-set permutations while items~(2) and~(3) keep the fixed order $1 < \dots < n$, the implication $(1) \Rightarrow (2)$ fails at $n = 4, d = 2$.
+  \item The auxiliary hypothesis $\rho(i) < \min\{\rho(i, 3), \rho(i, 4)\}$ ($i = 1, 2$) in \cite[Proposition~2.7]{Lu17} is unnecessary; Theorem~\ref{thm:main} holds unconditionally for all $n \ge 1$ and $d \ge 0$.
+\end{enumerate}
+\end{proposition}
+
+Following \cite[Proposition~2.10]{Lu17} (which proves that every power $I^k$ of a PLP-polymatroidal ideal is again a PLP-polymatroidal ideal), Lu explicitly remarked that it was unknown whether the product of two PLP-polymatroidal ideals is always a PLP-polymatroidal ideal. We settle this question completely with jointly sharp dimension and degree thresholds.
+
+\begin{theorem}[Sharp Resolution of Lu's Product Question]\label{thm:product}
+Let $I_1, I_2 \subseteq K[x_1, \dots, x_n]$ be PLP-polymatroidal ideals in the fixed linear order $1 < 2 < \dots < n$, of degrees $d_1, d_2 \ge 0$, with total degree $d = d_1 + d_2$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item If $n \le 3$ (any $d_1, d_2 \ge 0$), then $I_1 I_2$ is a PLP-polymatroidal ideal (in fact, of Veronese type) in the fixed order $1 < \dots < n$.
+  \item If $n \ge 4$ and $d \le 2$, then $I_1 I_2$ is always isomorphic to a PLP-polymatroidal ideal (and to an LP-polymatroidal ideal when $d_1 = d_2 = 1$), although it may fail to be a PLP-polymatroidal ideal in the fixed order $1 < \dots < n$ (for example, $P_{[2,3]} P_{[1,n]}$).
+  \item For every $n \ge 4$, the two LP-polymatroidal (hence PLP-polymatroidal) ideals $I_1 = P_{[1,n]} = (x_1, \dots, x_n)$ (degree $1$) and $I_2 = P_{[1,2]} P_{[2,3]} = (x_1, x_2)(x_2, x_3)$ (degree $2$) have degree-$3$ product $I_1 I_2$ with $|B(I_1 I_2)| = 4n - 4$ that is not isomorphic to any PLP-polymatroidal ideal (failing LSSE and RSSE under every permutation of $[n]$). Thus $n = 4$ and total degree $d = 3$ are jointly sharp.
+\end{enumerate}
+\end{theorem}
+
+Finally, we prove that the \textit{symmetric} requirement in LSSE and RSSE (demanding both $\bu - \be_i + \be_j \in B$ and $\bv + \be_i - \be_j \in B$) cannot be weakened to its one-vector asymmetric counterpart. Let \textit{left-sided strong asymmetric exchange} (LSAE) require only $\bu - \be_i + \be_j \in B$ whenever $u_i > v_i$ and $\sum_{k=1}^{i-1} u_k < \sum_{k=1}^{i-1} v_k$, and define \textit{right-sided strong asymmetric exchange} (RSAE) symmetrically on suffixes.
+
+\begin{theorem}[Sharpness of the Symmetry Requirement]\label{thm:asymmetric}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item For every $n \ge 4$, the rank-$2$ matroid $M_n$ on $[n]$ with basis set $\binom{[n]}{2} \setminus \{\{2, 3\}\}$ (cardinality $\binom{n}{2} - 1$) satisfies both LSAE and RSAE in the fixed order $1 < 2 < \dots < n$, yet fails both LSSE and RSSE and is not a PLP-polymatroid in that order. The threshold $n = 4$ is sharp, since every discrete polymatroid on $[n]$ with $n \le 3$ is of Veronese type and hence a PLP-polymatroid.
+  \item For every $n \ge 6$, the rank-$2$ matroid $N_n$ on $[n]$ with basis set $\binom{[n]}{2} \setminus \{\{1, 2\}, \{3, 4\}, \{5, 6\}\}$ (cardinality $\binom{n}{2} - 3$) satisfies both LSAE and RSAE in the fixed order $1 < 2 < \dots < n$, yet is not isomorphic to any PLP-polymatroid (failing LSSE and RSSE under every permutation of $[n]$). The threshold $n = 6$ is sharp among matroids, since every matroid on $n \le 5$ elements is isomorphic to a lattice path matroid.
+\end{enumerate}
+\end{theorem}
+
+\section{Preliminaries, Reversal Duality, and Face Factorization}
+
+Throughout, for $\bu = (u_1, \dots, u_n) \in \RR^n$ and $A \subseteq [n]$, we write $u(A) = \sum_{k \in A} u_k$, with $u(\emptyset) = 0$. For $1 \le i \le j \le n$, let $[i, j] = \{i, i+1, \dots, j\}$ and $[i] = [1, i]$ (with $[0] = \emptyset$).
+
+\begin{definition}[Exchange Properties and PLP-Polymatroids \cite{Lu17}]\label{def:core}
+Let $B \subseteq \ZZ_+^n$ be the base set of a discrete polymatroid $\PP$ on $[n]$ of rank $d \ge 0$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item $B$ satisfies \textbf{LSSE} (respectively, \textbf{LSAE}) if for all $\bu, \bv \in B$ and every $i \in [n]$ with $u_i > v_i$ and $\sum_{k=1}^{i-1} u_k < \sum_{k=1}^{i-1} v_k$, there exists $j \in [1, i-1]$ with $u_j < v_j$ such that both $\bu - \be_i + \be_j \in B$ and $\bv + \be_i - \be_j \in B$ (respectively, $\bu - \be_i + \be_j \in B$).
+  \item $B$ satisfies \textbf{RSSE} (respectively, \textbf{RSAE}) if for all $\bu, \bv \in B$ and every $i \in [n]$ with $u_i > v_i$ and $\sum_{k=i+1}^{n} u_k < \sum_{k=i+1}^{n} v_k$, there exists $j \in [i+1, n]$ with $u_j < v_j$ such that both $\bu - \be_i + \be_j \in B$ and $\bv + \be_i - \be_j \in B$ (respectively, $\bu - \be_i + \be_j \in B$).
+  \item $B$ satisfies \textbf{2SSE} if it satisfies both LSSE and RSSE.
+  \item $\PP$ is a \textbf{PLP-polymatroid} of type $(\ba, \bb \mid \balpha, \bbeta)$ (in the fixed order $1 < 2 < \dots < n$) if there exist $\ba, \bb, \balpha, \bbeta \in \ZZ_+^n$ with $\ba \le \bb$, $\balpha \le \bbeta$, $\alpha_1 \le \dots \le \alpha_n = d$, and $\beta_1 \le \dots \le \beta_n = d$ such that
+  \begin{equation}\label{eq:plp}
+    B = \left\{ \bu \in \ZZ_+^n : u([n]) = d,\; a_i \le u_i \le b_i \text{ and } \alpha_i \le u([i]) \le \beta_i \text{ for all } i \in [n] \right\}.
+  \end{equation}
+  (Lu \cite[Definition~2.3]{Lu17} states this definition for positive integers $n, d \ge 1$; the trivial rank-$0$ case $d = 0$ is included with $\ba = \bb = \balpha = \bbeta = \mathbf{0}$ and $B = \{\mathbf{0}\}$.) When $a_i = 0$ and $b_i \ge d$ for all $i \in [n]$, $\PP$ is a \textbf{lattice path (LP) polymatroid}.
+\end{enumerate}
+\end{definition}
+
+Note that in \eqref{eq:plp}, replacing $a_i, b_i, \alpha_i, \beta_i$ by the tight coordinate and prefix bounds $\min_{\bu \in B} u_i$, $\max_{\bu \in B} u_i$, $\min_{\bu \in B} u([i])$, and $\max_{\bu \in B} u([i])$ always yields valid parameters satisfying $\alpha_1 \le \dots \le \alpha_n = d$ and $\beta_1 \le \dots \le \beta_n = d$.
+
+\begin{lemma}[Reversal Duality]\label{lem:reversal}
+Define the coordinate reversal involution $\rev : \ZZ_+^n \to \ZZ_+^n$ by $\rev(u_1, \dots, u_n) = (u_n, \dots, u_1)$. For every discrete polymatroid $\PP$ on $[n]$ of rank $d \ge 0$ with base set $B$:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $B$ satisfies RSSE (respectively, RSAE) if and only if $\rev(B)$ satisfies LSSE (respectively, LSAE).
+  \item $B$ is the base set of a PLP-polymatroid in $1 < \dots < n$ if and only if $\rev(B)$ is the base set of a PLP-polymatroid in $1 < \dots < n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $\bu \in \ZZ_+^n$ and $i \in [n]$, let $i' = n + 1 - i$. Then $(\rev \bu)_{i'} = u_i$, and $\sum_{k=i+1}^n u_k = \sum_{r=1}^{i'-1} (\rev \bu)_r$. Moreover, $\rev(\bu - \be_i + \be_j) = \rev(\bu) - \be_{i'} + \be_{j'}$, and $j > i$ holds if and only if $j' < i'$. This proves (i). For (ii), if $B$ is given by \eqref{eq:plp} with tight bounds (so $\alpha_r \le \beta_r \le d$ for all $r$), set $a'_k = a_{n+1-k}$, $b'_k = b_{n+1-k}$, and for $1 \le k \le n - 1$ set $\alpha'_k = d - \beta_{n-k}$ and $\beta'_k = d - \alpha_{n-k}$, with $\alpha'_n = \beta'_n = d$. Since $u([k])$ for $\rev(\bu)$ equals $d - u([n-k])$ for $\bu$, the monotonicity and nonnegativity conditions hold and $\rev(B)$ is cut out by $(\ba', \bb' \mid \balpha', \bbeta')$. Since $\rev$ is an involution, both directions follow.
+\end{proof}
+
+We now establish the self-contained exchange-graph structure of discrete polymatroids and their faces. Given a discrete polymatroid $\PP$ on $[n]$ of rank $d \ge 0$ with base set $B$, let $\rho : 2^{[n]} \to \ZZ_+$ be its ground-set rank function, $\rho(A) = \max_{\bu \in B} u(A)$ for $A \subseteq [n]$ (with $\rho(\emptyset) = 0$). Define the \textit{basis exchange graph} $G(B)$ on vertex set $[n]$ by declaring $\{x, y\}$ ($x \neq y$) an edge of $G(B)$ if there exist $\bu, \bv \in B$ with $\bv = \bu - \be_x + \be_y$. Let $c(G(B))$ denote the number of connected components of $G(B)$. We call $\PP$ (or $B$) \textit{connected} if $c(G(B)) = 1$.
+
+\begin{lemma}[Component Decomposition and Dimension Formula]\label{lem:components}
+Let $B \subseteq \ZZ_+^n$ be the base set of a discrete polymatroid $\PP$ on $[n]$ of rank $d \ge 0$, and let $E_1, \dots, E_m$ be the connected components of $G(B)$ (so $m = c(G(B))$).
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item For every $r \in [m]$, the sum $u(E_r) = d_r$ is constant over all $\bu \in B$.
+  \item $B = B_1 \times \dots \times B_m$, where $B_r = \pi_{E_r}(B) \subseteq \ZZ_+^{E_r}$ is the base set of a connected discrete polymatroid on $E_r$ of rank $d_r$.
+  \item $\dim(\conv(B)) = n - c(G(B))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Suppose $\bu, \bv \in B$ with $\bu \neq \bv$, and induct on $\|\bu - \bv\|_1 = \sum_{k=1}^n |u_k - v_k|$. Pick $i \in [n]$ with $u_i > v_i$, and let $E_r$ be the component containing $i$. By symmetric exchange, there exists $j \in [n]$ with $u_j < v_j$ such that $\bu' = \bu - \be_i + \be_j \in B$. Then $\{i, j\}$ is an edge of $G(B)$, so $j \in E_r$. Hence $u'(E_s) = u(E_s)$ for every $s \in [m]$, while $\|\bu' - \bv\|_1 = \|\bu - \bv\|_1 - 2$. By induction, $v(E_s) = u'(E_s) = u(E_s)$ for all $s$.
+
+(ii) Clearly $B \subseteq B_1 \times \dots \times B_m$. Conversely, fix $r \in [m]$ and any $\bu, \bv \in B$; we show that the hybrid vector $\bw$ agreeing with $\bu$ on $E_r$ and with $\bv$ on $[n] \setminus E_r$ belongs to $B$. Induct on $\Delta = \sum_{k \in E_r} |u_k - v_k|$. If $\Delta = 0$, then $\bw = \bv \in B$. Otherwise, since $u(E_r) = v(E_r)$, there exists $i \in E_r$ with $u_i > v_i$. By symmetric exchange on $(\bu, \bv)$, there exists $j \in [n]$ with $u_j < v_j$ such that $\bu - \be_i + \be_j \in B$ and $\bv' = \bv + \be_i - \be_j \in B$. Since $\{i, j\} \in E(G(B))$, we have $j \in E_r$. Thus $\bv'$ agrees with $\bv$ outside $E_r$ and satisfies $\sum_{k \in E_r} |u_k - v'_k| = \Delta - 2$. By induction, $\bw \in B$. Repeating over $r = 1, \dots, m$ yields $B_1 \times \dots \times B_m \subseteq B$. Because every exchange between vertices in $E_r$ stays inside $E_r$, each $B_r$ satisfies symmetric exchange and has connected exchange graph $G(B_r) = G(B)[E_r]$.
+
+(iii) By (i), every $\bx \in \conv(B)$ satisfies the $m$ linearly independent equations $x(E_r) = d_r$ ($1 \le r \le m$), so $\dim(\conv(B)) \le n - m$. For the reverse inequality, choose a spanning tree $T_r$ of each connected graph $G(B_r)$. Each edge $\{x, y\} \in T_r$ corresponds to two bases $\bu, \bv \in B$ with $\bu - \bv = \be_x - \be_y$, so $\be_x - \be_y$ lies in the direction space of $\conv(B)$. The $\sum_{r=1}^m (|E_r| - 1) = n - m$ edge vectors $\{\be_x - \be_y : \{x, y\} \in \bigcup_{r=1}^m T_r\}$ form a forest incidence basis and are therefore linearly independent. Hence $\dim(\conv(B)) = n - m$.
+\end{proof}
+
+\begin{lemma}[Face Factorization and Flacet Dimension Criterion]\label{lem:faces}
+Let $\PP$ be a discrete polymatroid on $[n]$ of rank $d \ge 0$ with base set $B$ and rank function $\rho$. For any nonempty proper subset $F \subsetneq [n]$, set $F^c = [n] \setminus F$ and define the face $B_F = \{\bu \in B : u(F) = \rho(F)\}$.
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item $B_F$ is nonempty and satisfies $\conv(B_F) = \conv(B) \cap \{\bx \in \RR^n : x(F) = \rho(F)\}$.
+  \item $B_F$ is the base set of a discrete polymatroid on $[n]$, and it factors as $B_F = B(\PP|_F) \times B(\PP/F)$, where $B(\PP|_F) = \pi_F(B_F) \subseteq \ZZ_+^F$ has rank $\rho(F)$ and $B(\PP/F) = \pi_{F^c}(B_F) \subseteq \ZZ_+^{F^c}$ has rank $d - \rho(F)$.
+  \item $\dim(\conv(B_F)) = n - c(G(B(\PP|_F))) - c(G(B(\PP/F)))$. In particular, if $\PP$ is connected, then $\conv(B_F)$ is a facet (dimension $n - 2$) of $\conv(B)$ if and only if $c(G(B(\PP|_F))) = 1$ and $c(G(B(\PP/F))) = 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Nonemptiness holds by definition of $\rho(F) = \max_{\bu \in B} u(F)$. Since $u(F) \le \rho(F)$ for all $\bu \in B$, a convex combination $\sum_k \lambda_k \bu^{(k)}$ ($\lambda_k > 0$, $\sum_k \lambda_k = 1$) satisfies $x(F) = \rho(F)$ if and only if $u^{(k)}(F) = \rho(F)$ for every $k$, giving $\conv(B_F) = \conv(B) \cap \{x(F) = \rho(F)\}$.
+
+(ii) Let $\bu, \bv \in B_F$ and $i \in [n]$ with $u_i > v_i$. By symmetric exchange in $B$, there exists $j \in [n]$ with $u_j < v_j$ such that $\bu' = \bu - \be_i + \be_j \in B$ and $\bv' = \bv + \be_i - \be_j \in B$. If $i \in F$ and $j \in F^c$, then $v'(F) = v(F) + 1 = \rho(F) + 1 > \rho(F)$, contradicting $\bv' \in B$. If $i \in F^c$ and $j \in F$, then $u'(F) = u(F) + 1 = \rho(F) + 1 > \rho(F)$, contradicting $\bu' \in B$. Hence $i$ and $j$ lie on the same side of the partition $F \sqcup F^c$, so $u'(F) = v'(F) = \rho(F)$ and both $\bu', \bv' \in B_F$. Thus $B_F$ is the base set of a discrete polymatroid with no edges of $G(B_F)$ crossing between $F$ and $F^c$. Applying Lemma~\ref{lem:components}(ii) to the components of $G(B_F)$ inside $F$ and inside $F^c$ gives $B_F = B(\PP|_F) \times B(\PP/F)$ and $c(G(B_F)) = c(G(B(\PP|_F))) + c(G(B(\PP/F)))$.
+
+(iii) Follows immediately from Lemma~\ref{lem:components}(iii) applied to $B_F$: since $F$ and $F^c$ are both nonempty, $c(G(B(\PP|_F))) \ge 1$ and $c(G(B(\PP/F))) \ge 1$, so $n - c(G(B(\PP|_F))) - c(G(B(\PP/F))) = n - 2$ holds if and only if both component counts equal $1$.
+\end{proof}
+
+Subsets $F \subsetneq [n]$ ($\emptyset \neq F$) satisfying $c(G(B(\PP|_F))) = c(G(B(\PP/F))) = 1$ are called \textit{flacets} of $\PP$ (cf.\ \cite{FS05}).
+
+\section{Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:conj1}}
+
+The proof of Theorem~\ref{thm:main} rests on two elementary all-dimension combinatorial lemmas, both formally verified in Lean~4.36.0 (theorems \texttt{LuPLP.\allowbreak lsse\_four\_point\_separation} and \texttt{LuPLP.\allowbreak interval\_connectivity\_dichotomy}).
+
+\begin{lemma}[Four-Point LSSE Separation Lemma]\label{lem:4pt}
+Let $B \subseteq \ZZ_+^n$ satisfy LSSE in $1 < 2 < \dots < n$. Let $\emptyset \neq F \subsetneq [n]$ and $\rho_F \in \ZZ_+$ be such that $w(F) \le \rho_F$ for all $\bw \in B$, and suppose $B_F = \{\bw \in B : w(F) = \rho_F\}$ factors as $B_1 \times B_2$ on $F \sqcup F^c$. Then for every edge $\{x, y\}$ ($x < y$) of $G(B_1)$ and every edge $\{z, w\}$ ($z < w$) of $G(B_2)$, the intervals $[x, y]$ and $[z, w]$ are strictly separated: either $y < z$ or $w < x$.
+\end{lemma}
+
+\begin{proof}
+Since $\{x, y\} \in E(G(B_1))$ and $\{z, w\} \in E(G(B_2))$, there exist $\bu_1, \bv_1 \in B_1$ with $\bv_1 - \bu_1 = \be_x - \be_y$ (in $\ZZ^F$) and $\bu_2, \bv_2 \in B_2$ with $\bv_2 - \bu_2 = \be_z - \be_w$ (in $\ZZ^{F^c}$). Because $B_F = B_1 \times B_2 \subseteq B$, the two vectors $\ba = (\bu_1, \bv_2)$ and $\bb = (\bv_1, \bu_2)$ both lie in $B_F \subseteq B$, and satisfy
+\[
+  \ba - \bb = -\be_x + \be_y + \be_z - \be_w.
+\]
+Note that $x, y \in F$ and $z, w \in F^c$ are four pairwise distinct indices. Suppose for contradiction that $[x, y]$ and $[z, w]$ are not strictly separated, so $z \le y$ and $x \le w$; since $x, y, z, w$ are distinct, $\max(x, z) < \min(y, w)$.
+
+\textbf{Case A ($x < z$).} Then $x < z < \min(y, w)$. At index $i = z$, we have $a_z - b_z = 1 > 0$, while the unique index $k < z$ where $a_k \neq b_k$ is $k = x$, where $a_x - b_x = -1$. Hence $\sum_{k=1}^{z-1} a_k < \sum_{k=1}^{z-1} b_k$. By LSSE applied to $(\ba, \bb)$ at $i = z$, there exists $j < z$ with $a_j < b_j$ such that $\ba - \be_z + \be_j \in B$ and $\bb + \be_z - \be_j \in B$. The unique $j < z$ with $a_j < b_j$ is $j = x$, so $\ba' = \ba - \be_z + \be_x \in B$. Since $x \in F$ and $z \in F^c$, we obtain $a'(F) = a(F) + 1 = \rho_F + 1 > \rho_F$, contradicting $\ba' \in B$.
+
+\textbf{Case B ($z < x$).} Then $z < x < \min(y, w)$. Now consider the reversed pair $(\bb, \ba)$ at index $i = x$: we have $b_x - a_x = 1 > 0$, while the unique index $k < x$ where $b_k \neq a_k$ is $k = z$, where $b_z - a_z = -1$. Thus $\sum_{k=1}^{x-1} b_k < \sum_{k=1}^{x-1} a_k$. By LSSE applied to $(\bb, \ba)$ at $i = x$, there exists $j < x$ with $b_j < a_j$ such that both $\bb - \be_x + \be_j \in B$ and $\ba + \be_x - \be_j \in B$. The unique $j < x$ with $b_j < a_j$ is $j = z$, so the second swapped vector $\ba' = \ba + \be_x - \be_z$ belongs to $B$. Again $x \in F$ and $z \in F^c$ give $a'(F) = a(F) + 1 = \rho_F + 1 > \rho_F$, contradicting $\ba' \in B$.
+\end{proof}
+
+\begin{lemma}[Discrete Interval-Connectivity Dichotomy]\label{lem:dichotomy}
+Let $\emptyset \neq F \subsetneq [n]$ with $|F| \ge 2$ and $|F^c| \ge 2$. Suppose $G_1$ is a connected graph on vertex set $F$, $G_2$ is a connected graph on vertex set $F^c$, and every edge $\{x, y\}$ ($x < y$) of $G_1$ is strictly separated from every edge $\{z, w\}$ ($z < w$) of $G_2$ (that is, $y < z$ or $w < x$). Then $F$ is either a prefix $[1, k]$ or a suffix $[k+1, n]$ of $[n]$.
+\end{lemma}
+
+\begin{proof}
+We first claim that no $z \in F^c$ can satisfy $a < z < b$ for some $a, b \in F$. Indeed, since $G_1$ is connected on $F$, there is a path $v_0, v_1, \dots, v_m$ in $G_1$ from $v_0 = a < z$ to $v_m = b > z$ with all $v_t \in F$ (hence $v_t \neq z$). Taking the first index $t$ with $v_{t+1} > z$, we have $v_t < z < v_{t+1}$, so $\{v_t, v_{t+1}\}$ is an edge of $G_1$ strictly straddling $z$. Because $G_2$ is connected on $F^c$ and $|F^c| \ge 2$, the vertex $z$ has a neighbor $w \in F^c \setminus \{z\}$ in $G_2$. Setting $e_2 = \{\min(z, w), \max(z, w)\}$, we have $\min(e_2) \le z < v_{t+1}$ and $v_t < z \le \max(e_2)$, contradicting strict separation of $\{v_t, v_{t+1}\}$ and $e_2$. By symmetry between $(F, G_1)$ and $(F^c, G_2)$, no $y \in F$ can satisfy $c < y < d$ for some $c, d \in F^c$.
+
+Now suppose $F$ is neither a prefix nor a suffix of $[n]$. Since $F$ is not a prefix, there exist $p \in F^c$ and $q \in F$ with $p < q$. Since $F$ is not a suffix, there exist $r \in F$ and $s \in F^c$ with $r < s$. Because $p \in F^c$ and $r \in F$, we have $p \neq r$. If $p < r$, then $p < r < s$ puts $r \in F$ strictly between $p, s \in F^c$, impossible; if $r < p$, then $r < p < q$ puts $p \in F^c$ strictly between $r, q \in F$, also impossible.
+\end{proof}
+
+\begin{corollary}[Flacet Confinement Under LSSE]\label{cor:flacet}
+Let $\PP$ be a discrete polymatroid on $[n]$ of rank $d \ge 0$ whose base set $B$ satisfies LSSE in $1 < 2 < \dots < n$. Then every flacet $F \subsetneq [n]$ of $\PP$ (meaning $c(G(B(\PP|_F))) = c(G(B(\PP/F))) = 1$) with $2 \le |F| \le n - 2$ is either a prefix $[1, k]$ or a suffix $[k+1, n]$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:faces}(ii), $B_F = B(\PP|_F) \times B(\PP/F)$ satisfies $w(F) \le \rho(F)$ for all $\bw \in B$ and $w(F) = \rho(F)$ on $B_F$. Since $|F| \ge 2$, $|F^c| \ge 2$, and both $G(B(\PP|_F))$ and $G(B(\PP/F))$ are connected, Lemmas~\ref{lem:4pt} and~\ref{lem:dichotomy} imply that $F$ is either a prefix $[1, k]$ or a suffix $[k+1, n]$.
+\end{proof}
+
+\subsection{Connected Case of Theorem~\ref{thm:main}}
+
+\begin{proposition}[Connected LSSE $\Rightarrow$ PLP]\label{prop:connected}
+Let $\PP$ be a connected discrete polymatroid on $[n]$ ($n \ge 1$) of rank $d \ge 0$ with base set $B$. If $B$ satisfies LSSE in $1 < 2 < \dots < n$, then $\PP$ is a PLP-polymatroid in $1 < 2 < \dots < n$.
+\end{proposition}
+
+\begin{proof}
+If $n = 1$, then $B = \{(d)\}$, which is PLP with $a_1 = b_1 = \alpha_1 = \beta_1 = d$. Assume $n \ge 2$, and let $\rho(A) = \max_{\bu \in B} u(A)$ be the ground-set rank function of $\PP$.
+
+Consider the bounded polytope
+\[
+  Q := \left\{ \bx \in \RR^n : x([n]) = d,\; x_i \ge 0 \text{ for all } i \in [n],\; x(A) \le \rho(A) \text{ for all } \emptyset \neq A \subsetneq [n] \right\}.
+\]
+By Edmonds' polymatroid integrality theorem \cite{Edmonds70,HH02}, the polymatroid polytope $\PP_{\RR} = \{\bx \in \RR_+^n : x(A) \le \rho(A)\ \forall A \subseteq [n]\}$ is integral and satisfies $\PP_{\RR} \cap \ZZ_+^n = \PP$. Because $Q = \PP_{\RR} \cap \{\bx : x([n]) = d\}$ is a face of $\PP_{\RR}$, every vertex of $Q$ is a vertex of $\PP_{\RR}$ and hence lies in $\PP_{\RR} \cap \ZZ_+^n \cap \{x([n]) = d\} = B$. Since $B \subseteq Q$, it follows that $Q = \conv(B)$ and $Q \cap \ZZ^n = B$.
+
+Let $H = \{\bx \in \RR^n : x([n]) = d\}$. Since $\PP$ is connected, Lemma~\ref{lem:components}(iii) gives $\dim(Q) = n - 1 = \dim(H)$, so $Q$ is full-dimensional in $H$ and has nonempty relative interior $\relint(Q) \subseteq H$. We verify by a short elementary argument that $Q$ is determined within $H$ solely by the inequalities from the finite defining list
+\[
+  \mathcal{L} := \{ x_i \ge 0 : i \in [n] \} \cup \{ x(A) \le \rho(A) : \emptyset \neq A \subsetneq [n] \}
+\]
+whose tight faces have dimension $n - 2$ (facets of $Q$). Let $\mathcal{L}_{\mathrm{fac}} \subseteq \mathcal{L}$ be the subset of facet-defining inequalities, and let $Q'$ be the set of points in $H$ satisfying all inequalities in $\mathcal{L}_{\mathrm{fac}}$. Clearly $Q \subseteq Q'$. Suppose for contradiction that there exists $\by \in Q' \setminus Q$. Pick $\bx_0 \in \relint(Q)$ and an open ball $U \subseteq \relint(Q)$ around $\bx_0$ in $H$. For each $\bx \in U$, the segment $[\bx, \by]$ exits $Q$ at a unique boundary point $\bz(\bx) \in \partial Q$ where at least one inequality of $\mathcal{L}$ is tight; because $\by \in Q'$ and every inequality in $\mathcal{L}_{\mathrm{fac}}$ holds strictly on $U$, no inequality of $\mathcal{L}_{\mathrm{fac}}$ can be tight at $\bz(\bx)$. Thus every $\bx \in U$ lies on a line through $\by$ and a boundary point $\bz(\bx)$ belonging to one of the finitely many non-facet faces $K$ of $Q$ (each of dimension at most $n - 3$). For each such face $K$, the affine span $\operatorname{aff}(K \cup \{\by\}) \subseteq H$ is a proper affine subspace of $H$ of dimension at most $(n - 3) + 1 = n - 2 < n - 1 = \dim(H)$. Hence $U$ would be covered by finitely many proper affine subspaces of $H$, a contradiction. Therefore $Q = Q'$.
+
+Now let $x(F) \le \rho(F)$ ($\emptyset \neq F \subsetneq [n]$) be any inequality in $\mathcal{L}_{\mathrm{fac}}$. By Lemma~\ref{lem:faces}(i) and~(iii), $F$ is a flacet of $\PP$. If $2 \le |F| \le n - 2$, then Corollary~\ref{cor:flacet} forces $F$ to be a prefix $[1, k]$ or a suffix $[k+1, n]$. Hence every inequality in $\mathcal{L}_{\mathrm{fac}}$ belongs to the family
+\begin{align*}
+  &\bigl\{ x_i \ge 0,\; x_i \le \rho(\{i\}),\; x([n] \setminus \{i\}) \le \rho([n] \setminus \{i\}) : i \in [n] \bigr\} \\
+  &\qquad \cup \bigl\{ x([k]) \le \rho([k]),\; x([k+1, n]) \le \rho([k+1, n]) : 1 \le k \le n - 1 \bigr\}.
+\end{align*}
+Set $a_i = d - \rho([n] \setminus \{i\})$, $b_i = \rho(\{i\})$, $\alpha_i = d - \rho([i+1, n])$, and $\beta_i = \rho([i])$ for all $i \in [n]$ (with $[n+1, n] = \emptyset$ and $\rho(\emptyset) = 0$). Since $\rho$ is nondecreasing and $0 \le u(A) \le d$ for $\bu \in B$, we have $\ba, \bb, \balpha, \bbeta \in \ZZ_+^n$, $\ba \le \bb$, $\balpha \le \bbeta$, $\alpha_1 \le \dots \le \alpha_n = d$, and $\beta_1 \le \dots \le \beta_n = d$. For $\bu \in \ZZ_+^n$ with $u([n]) = d$, the conditions $a_i \le u_i \le b_i$ and $\alpha_i \le u([i]) \le \beta_i$ are equivalent to $u([n]\setminus\{i\}) \le \rho([n]\setminus\{i\})$, $u_i \le \rho(\{i\})$, $u([i+1,n]) \le \rho([i+1,n])$, and $u([i]) \le \rho([i])$. Therefore every such $\bu$ satisfies all inequalities in $\mathcal{L}_{\mathrm{fac}}$, hence belongs to $Q' \cap \ZZ_+^n = Q \cap \ZZ_+^n = B$. Conversely, every $\bu \in B$ satisfies these inequalities by definition of $\rho$. Thus $\PP$ is a PLP-polymatroid of type $(\ba, \bb \mid \balpha, \bbeta)$.
+\end{proof}
+
+\subsection{General Disconnected Case and Completion of Theorem~\ref{thm:main} and Corollary~\ref{cor:conj1}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The implication $(\text{a}) \Rightarrow (\text{b})$ is \cite[Proposition~2.4]{Lu17} (and is formally proved in full generality in Lean~4 as \texttt{LuPLP.plp\_implies\_2sse}), and $(\text{b}) \Rightarrow (\text{c})$ and $(\text{b}) \Rightarrow (\text{d})$ are immediate from the definition. By Lemma~\ref{lem:reversal}, $(\text{d}) \Rightarrow (\text{a})$ follows from $(\text{c}) \Rightarrow (\text{a})$ applied to $\rev(B)$. It therefore remains only to prove $(\text{c}) \Rightarrow (\text{a})$.
+
+Let $\PP$ be an arbitrary discrete polymatroid on $[n]$ ($n \ge 1$) of rank $d \ge 0$ whose base set $B$ satisfies LSSE in $1 < 2 < \dots < n$. Let $E_1, \dots, E_M$ be the connected components of $G(B)$. Partition $[n]$ into the set of singleton components (constant coordinates, including loops and coloops)
+\[
+  S := \{ i \in [n] : \{i\} \text{ is a component of } G(B) \}
+\]
+and its complement $V := [n] \setminus S$. By Lemma~\ref{lem:components}(i), for each $i \in S$ there is a constant $c_i \in \ZZ_+$ such that $u_i = c_i$ for all $\bu \in B$.
+
+If $V = \emptyset$, then $B = \{(c_1, \dots, c_n)\}$ has cardinality $1$ and is trivially a PLP-polymatroid with $a_i = b_i = c_i$ and $\alpha_i = \beta_i = \sum_{j=1}^i c_j$.
+
+Assume $V \neq \emptyset$, and give $V$ the induced linear order from $[n]$. Let $B_V = \pi_V(B)$ and $d_V = d - \sum_{j \in S} c_j$. We verify that $B_V$ satisfies LSSE on $V$: if $\bu_V, \bv_V \in B_V$ lift to $\bu, \bv \in B$ (by setting coordinate $j \in S$ equal to $c_j$), then for every $i \in V$ we have $u_j = v_j = c_j$ for all $j \in S$, so $\sum_{k \in V, k < i} (u_k - v_k) = \sum_{k=1}^{i-1} (u_k - v_k)$ and any $j < i$ with $u_j < v_j$ necessarily lies in $V$. Thus LSSE on $B$ projects directly to LSSE on $B_V$.
+
+By Lemma~\ref{lem:components}(ii), $B_V = B_1 \times \dots \times B_m$, where $E_1, \dots, E_m$ are the connected components of $G(B_V)$ on $V$, each satisfying $|E_r| \ge 2$ (by definition of $V$), and each $B_r = \pi_{E_r}(B_V)$ is a connected discrete polymatroid on $E_r$ of rank $d_r$ (with $\sum_{r=1}^m d_r = d_V$).
+
+For any two distinct components $E_r, E_s$ ($r \neq s$), fix an arbitrary base $\bw_t \in B_t$ for each $t \notin \{r, s\}$. Identifying $B_r \times B_s$ with the slice of $B_V$ where coordinates in $E_t$ ($t \notin \{r, s\}$) are fixed to $\bw_t$, this slice inherits LSSE on $E_r \sqcup E_s$ (with the induced linear order) because fixed coordinates cancel from all prefix-sum differences and never satisfy $u_k \neq v_k$. Moreover, every vector in $B_r \times B_s$ satisfies $u(E_r) = d_r$. Applying Lemma~\ref{lem:4pt} (with $F = E_r$ and $\rho_F = d_r$) and Lemma~\ref{lem:dichotomy} (since $|E_r| \ge 2$, $|E_s| \ge 2$, and both $G(B_r)$ and $G(B_s)$ are connected) to $B_r \times B_s$ on $E_r \sqcup E_s$, we conclude that either $\max(E_r) < \min(E_s)$ or $\max(E_s) < \min(E_r)$.
+
+Therefore the intervals $[\min(E_r), \max(E_r)]$ ($1 \le r \le m$) are pairwise disjoint, and since $V = \bigsqcup_{r=1}^m E_r$, relabeling the components in increasing order of $\min(E_r)$ expresses $V$ as a concatenation of contiguous blocks $E_1 < E_2 < \dots < E_m$. Furthermore, fixing a base $\bw_t \in B_t$ for all $t \neq r$ shows that each connected block $B_r$ inherits LSSE on $E_r$. By Proposition~\ref{prop:connected}, each $B_r$ is a PLP-polymatroid on $E_r$ of some type $(\ba^{(r)}, \bb^{(r)} \mid \balpha^{(r)}, \bbeta^{(r)})$ with $\alpha^{(r)}_{\max(E_r)} = \beta^{(r)}_{\max(E_r)} = d_r$.
+
+Set $D_0 = 0$ and $D_r = d_1 + \dots + d_r$ for $1 \le r \le m$. On $V$, define $a'_i = a^{(r)}_i$, $b'_i = b^{(r)}_i$, $\alpha'_i = D_{r-1} + \alpha^{(r)}_i$, and $\beta'_i = D_{r-1} + \beta^{(r)}_i$ for $i \in E_r$. Because $\alpha^{(r)}_{\max(E_r)} = \beta^{(r)}_{\max(E_r)} = d_r$ and $\alpha^{(r+1)}_{\min(E_{r+1})} \ge 0$, the sequences $\balpha'$ and $\bbeta'$ are nondecreasing on $V$ with final value $D_m = d_V$. Any $\bu_V \in \ZZ_+^V$ satisfying these inequalities is forced at the block endpoints $\max(E_r)$ to satisfy $u_V(E_1 \cup \dots \cup E_r) = D_r$, hence $u_V(E_r) = d_r$ for every $r$, and hence $\pi_{E_r}(\bu_V) \in B_r$ for every $r$; conversely every $\bu_V \in B_1 \times \dots \times B_m$ satisfies them. Thus $B_V$ is a PLP-polymatroid on $V$.
+
+Finally, reinsert the constant coordinates $S$ into $[n]$. List $V = \{i_1 < i_2 < \dots < i_q\}$. Define $a_j = b_j = c_j$ for $j \in S$, and $a_i = a'_i$, $b_i = b'_i$ for $i \in V$. For each $k \in [n]$, let $r(k) = |V \cap [k]|$ and $s(k) = \sum_{j \in S \cap [k]} c_j$, and set
+\[
+  \alpha_k = \alpha'_{r(k)} + s(k), \qquad \beta_k = \beta'_{r(k)} + s(k)
+\]
+(with $\alpha'_0 = \beta'_0 = 0$ and $\alpha'_t, \beta'_t$ indexed by the $t$-th element $i_t$ of $V$). When $k$ increases by $1$, either $k + 1 \in S$ (so $r$ is unchanged and $s$ increases by $c_{k+1} \ge 0$) or $k + 1 \in V$ (so $r$ increases by $1$ and $s$ is unchanged); hence $\alpha_1 \le \dots \le \alpha_n = d_V + \sum_{j \in S} c_j = d$ and $\beta_1 \le \dots \le \beta_n = d$, with $\ba \le \bb$ and $\balpha \le \bbeta$. Any $\bu \in \ZZ_+^n$ satisfying \eqref{eq:plp} with these parameters has $u_j = c_j$ for all $j \in S$ (from $a_j = b_j = c_j$), so subtracting $s(i_t)$ from $u([i_t])$ yields $\alpha'_t \le \sum_{l=1}^t u_{i_l} \le \beta'_t$ for all $1 \le t \le q$, whence $\pi_V(\bu) \in B_V$ and $\bu \in B$. Conversely every $\bu \in B$ satisfies \eqref{eq:plp}. Thus $\PP$ is a PLP-polymatroid in the fixed order $1 < 2 < \dots < n$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:conj1}]
+(i) For any permutation $\pi$ of $[n]$, applying Theorem~\ref{thm:main} to the relabeled polymatroid $\pi(\PP)$ shows that $\pi(\PP)$ is a PLP-polymatroid if and only if $\pi(\PP)$ satisfies 2SSE, if and only if $\pi(\PP)$ satisfies LSSE, and if and only if $\pi(\PP)$ satisfies RSSE. Quantifying existentially over all permutations $\pi$ of $[n]$ gives the equivalence of (1), (2), and (3).
+
+(ii) A matroid $M$ on $[n]$ is a discrete polymatroid with $B(M) \subseteq \{0, 1\}^n$. In \eqref{eq:plp}, the tight box bounds satisfy $a_i, b_i \in \{0, 1\}$: $b_i = 0$ encodes loops, $a_i = 1$ encodes coloops, and on the remaining elements $0 \le u_i \le 1$ together with $\alpha_i \le u([i]) \le \beta_i$ and $u([n]) = d$ is precisely the defining condition of a lattice path matroid \cite{BMN03} in the order $1 < 2 < \dots < n$. Applying Theorem~\ref{thm:main} and part~(i) completes the proof.
+\end{proof}
+
+\section{Correction of Lu's Example~2.5 and Resolution of the Product Question}
+
+\begin{proof}[Proof of Proposition~\ref{prop:ex25}]
+(i) The base set of $I = (x_1, x_3)(x_2, x_4)$ is $B = \{\bu \in \ZZ_+^4 : u_1 + u_3 = 1,\ u_2 + u_4 = 1\}$, consisting of the four vectors $(1,1,0,0)$, $(1,0,0,1)$, $(0,1,1,0)$, $(0,0,1,1)$. Take $\bu = (0,1,1,0) \in B$ and $\bv = (1,0,0,1) \in B$.
+\begin{itemize}[leftmargin=1.5em]
+  \item For LSSE at $i = 2$: $u_2 = 1 > 0 = v_2$ and $u_1 = 0 < 1 = v_1$. The only $j < 2$ with $u_j < v_j$ is $j = 1$, which gives $\bu - \be_2 + \be_1 = (1,0,1,0) \notin B$ (since $1 + 1 = 2 \neq 1$ on $\{1, 3\}$). Thus LSSE fails.
+  \item For RSSE at $i = 3$: $u_3 = 1 > 0 = v_3$ and $u_4 = 0 < 1 = v_4$. The only $j > 3$ with $u_j < v_j$ is $j = 4$, which gives $\bu - \be_3 + \be_4 = (0,1,0,1) \notin B$ (since $1 + 1 = 2 \neq 1$ on $\{2, 4\}$). Thus RSSE fails.
+\end{itemize}
+
+(ii) Swapping coordinates $2$ and $3$ transforms $I$ into $(x_1, x_2)(x_3, x_4) = P_{[1,2]} P_{[3,4]}$, which is an LP-polymatroidal ideal (type $\ba = \mathbf{0}$, $\bb = (1,1,1,1)$, $\balpha = (0,1,1,2)$, $\bbeta = (1,1,2,2)$). Thus $\PP$ is isomorphic to a PLP-polymatroid, yet fails 2SSE and one-sided SSE in the fixed order $(1, 2, 3, 4)$.
+
+(iii) Follows immediately from Theorem~\ref{thm:main}, which proves fixed-order equivalence without any auxiliary rank restriction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:product}]
+(i) By \cite[Example~2.6]{HH02}, every discrete polymatroid on $[n]$ with $n \le 3$ is of Veronese type, hence a PLP-polymatroid in every ordering of $[n]$. Since the product of two polymatroidal ideals is a polymatroidal ideal \cite{HH02}, $I_1 I_2$ is a PLP-polymatroidal ideal whenever $n \le 3$.
+
+(ii) Suppose $n \ge 4$ and $d = d_1 + d_2 \le 2$. If $d_1 = 0$ or $d_2 = 0$, then one factor is the unit ideal $(1)$ and $I_1 I_2$ equals the other factor, which is PLP. If $d_1 = d_2 = 1$, then $I_1 = P_{A}$ and $I_2 = P_{B}$ are nonzero monomial prime ideals generated by variables indexed by nonempty subsets $A, B \subseteq [n]$ (note that every nonempty prime ideal $P_A$ is a degree-$1$ PLP-polymatroidal ideal via $b_i = 1$ for $i \in A$, $b_i = 0$ for $i \notin A$, $\ba = \mathbf{0}$, $\balpha = (0,\dots,0,1)$, $\bbeta = (1,\dots,1)$). Partition $[n]$ into the four disjoint blocks $A \setminus B$, $A \cap B$, $B \setminus A$, and $[n] \setminus (A \cup B)$, and permute $[n]$ so that these four blocks appear in that order. In the resulting ordering, $A = [1, |A|]$ and $B = [|A \setminus B| + 1, |A \cup B|]$ are intervals with $1 \le |A \setminus B| + 1$ and $|A| \le |A \cup B|$. By \cite[Lemma~2.1]{Lu17}, $P_A P_B$ is isomorphic to an LP-polymatroidal ideal (hence a PLP-polymatroidal ideal). On the other hand, in the fixed order $1 < 2 < \dots < n$, the two degree-$1$ PLP-polymatroidal ideals $P_{[2,3]} = (x_2, x_3)$ and $P_{[1,n]} = (x_1, \dots, x_n)$ have product $P_{[2,3]} P_{[1,n]}$, which fails both LSSE and RSSE by \cite[Lemma~2.8]{Lu17} (applied with $c = 1 < a = 2 < b = 3 < d = n$) and is therefore not a PLP-polymatroidal ideal in the fixed order by Theorem~\ref{thm:main}.
+
+(iii) Fix $n \ge 4$, and let $I_1 = P_{[1,n]} = (x_1, \dots, x_n)$ and $I_2 = P_{[1,2]} P_{[2,3]} = (x_1, x_2)(x_2, x_3)$. By \cite[Lemma~2.1]{Lu17}, both $I_1$ and $I_2$ are LP-polymatroidal (hence PLP-polymatroidal) ideals in the fixed order $1 < 2 < \dots < n$. Let $\PP$ be the discrete polymatroid of rank $3$ corresponding to $I_1 I_2$, with base set $B = B(I_1) + B(I_2)$ and ground-set rank function $\rho = \rho_1 + \rho_2$.
+
+First we compute $|B|$: $I_2$ has the $4$ generators $x_1 x_2, x_1 x_3, x_2^2, x_2 x_3$. Multiplying $I_2$ by $x_k$ for $k \in \{4, \dots, n\}$ produces $4(n - 3)$ distinct monomials, each divisible by a unique variable $x_k$ ($k \ge 4$). Multiplying $I_2$ by $x_1, x_2, x_3$ produces every degree-$3$ monomial in $x_1, x_2, x_3$ except $x_1^3$ and $x_3^3$, giving $\binom{3+3-1}{3} - 2 = 8$ monomials. Hence $|B| = 4(n - 3) + 8 = 4n - 4$.
+
+Next consider the two $(n - 2)$-element subsets
+\[
+  F_1 := \{1, 4, 5, \dots, n\}, \qquad F_2 := \{3, 4, 5, \dots, n\}.
+\]
+Clearly $\rho(F_1) = \rho_1(F_1) + \rho_2(F_1) = 1 + (1 + 0) = 2 < 3 = \rho([n])$, and by $1 \leftrightarrow 3$ symmetry $\rho(F_2) = 2 < 3$. We verify that both $F_1$ and $F_2$ are flacets of $B$ (and that $\PP$ is connected). First, $\PP$ is connected: in $B$, the vector $(1, 1, 1, 0, \dots, 0)$ can exchange $1 \leftrightarrow 2$ (yielding $(0, 2, 1, 0, \dots, 0)$), $2 \leftrightarrow 3$ (yielding $(1, 2, 0, 0, \dots, 0)$), and for every $k \in \{4, \dots, n\}$ we have $(0, 2, 0, \dots) + \be_k \in B$ and $(1, 2, 0, \dots) \in B$, which differ by $\be_1 - \be_k$, so $G(B)$ contains a spanning star/tree on $[n]$ and $c(G(B)) = 1$.
+
+Now compute the face $B_{F_1} = \{\bu \in B : u(F_1) = 2\}$. A sum $\be_a + \be_b + \be_c$ with $a \in [n]$, $b \in \{1, 2\}$, $c \in \{2, 3\}$ achieves sum $2$ on $F_1$ if and only if $a \in F_1$, $b = 1$, and $c \in \{2, 3\}$; thus
+\[
+  B_{F_1} = \{ \be_1 + \be_a + \be_c : a \in F_1,\ c \in \{2, 3\} \}, \qquad |B_{F_1}| = 2(n - 2).
+\]
+Consequently, $B(\PP|_{F_1}) = \{\be_1 + \be_a : a \in F_1\}$ (whose exchange graph is a star centered at $1$ spanning $F_1$, so $c(G(B(\PP|_{F_1}))) = 1$) and $B(\PP/F_1) = \{\be_2, \be_3\}$ on $F_1^c = \{2, 3\}$ (a single edge $\{2, 3\}$, so $c(G(B(\PP/F_1))) = 1$). By Lemma~\ref{lem:faces}(iii), $F_1$ is a flacet of $\PP$; by $1 \leftrightarrow 3$ symmetry, $F_2$ is also a flacet of $\PP$.
+
+Suppose for contradiction that $\pi(\PP)$ is a PLP-polymatroid for some permutation $\pi$ of $[n]$. Then $\pi(\PP)$ satisfies LSSE in the permuted order by Theorem~\ref{thm:main}, and $\pi(F_1), \pi(F_2)$ are flacets of $\pi(\PP)$ with $2 \le |\pi(F_1)| = |\pi(F_2)| = n - 2$ (as $n \ge 4$). By Corollary~\ref{cor:flacet}, both $\pi(F_1)$ and $\pi(F_2)$ must belong to the two-element set $\{[1, n-2], [3, n]\}$. Because $F_1 \neq F_2$, we must have $\{\pi(F_1), \pi(F_2)\} = \{[1, n-2], [3, n]\}$. For every $n \ge 4$, $[1, n-2] \cup [3, n] = [n]$ (since $n - 2 \ge 2$), whereas $\pi(F_1) \cup \pi(F_2) = \pi(F_1 \cup F_2) = \pi([n] \setminus \{2\}) \neq [n]$, a contradiction. (Equivalently, comparing the positions of $\pi(1), \pi(2), \pi(3), \pi(4)$ yields an immediate contradiction in all four prefix/suffix cases, as formally proved for all $n \ge 4$ in \texttt{LuPLP.\allowbreak product\_flacet\_obstruction\_all\_n}.) Hence $I_1 I_2$ is not isomorphic to any PLP-polymatroidal ideal, and fails LSSE and RSSE in every ordering of $[n]$ by Corollary~\ref{cor:conj1}(i).
+\end{proof}
+
+\section{Sharpness of the Symmetry Condition}
+
+We prove Theorem~\ref{thm:asymmetric} using a unified lemma for rank-$2$ matroids whose parallel classes are disjoint adjacent pairs.
+
+\begin{lemma}[LSAE and RSAE for Adjacent-Pair Rank-$2$ Matroids]\label{lem:adjpair}
+Let $n \ge 2$, and let $\mathcal{F}$ be any collection of pairwise disjoint adjacent pairs $\{p, p+1\} \subseteq [n]$. Let $B \subseteq \{0, 1\}^n$ be the basis set of the rank-$2$ matroid on $[n]$ whose bases are $\binom{[n]}{2} \setminus \mathcal{F}$ (equivalently, the pairs in $\mathcal{F}$ are the nontrivial parallel classes). Then $B$ satisfies both LSAE and RSAE in the fixed order $1 < 2 < \dots < n$.
+\end{lemma}
+
+\begin{proof}
+Because coordinate reversal $k \mapsto n + 1 - k$ maps pairwise disjoint adjacent pairs to pairwise disjoint adjacent pairs, RSAE follows from LSAE by Lemma~\ref{lem:reversal}(i). To prove LSAE, let $\bu = \be_a + \be_b \in B$ ($a < b$) and $\bv = \be_c + \be_d \in B$ ($c < d$), and let $i \in [n]$ satisfy $u_i > v_i$ and $\sum_{k=1}^{i-1} u_k < \sum_{k=1}^{i-1} v_k$. Then $i \in \{a, b\} \setminus \{c, d\}$.
+
+\textbf{Case 1 ($i = a$).} Here $\sum_{k=1}^{a-1} u_k = 0$, so $\sum_{k=1}^{a-1} v_k \ge 1$, which implies $c < a < b$. Hence $b - c \ge 2$, so $\{c, b\}$ is not an adjacent pair and therefore $\{c, b\} \notin \mathcal{F}$. Taking $j = c < a$ gives $u_c = 0 < 1 = v_c$ and $\bu - \be_a + \be_c = \be_c + \be_b \in B$.
+
+\textbf{Case 2 ($i = b$).} Here $\sum_{k=1}^{b-1} u_k = 1$, so $\sum_{k=1}^{b-1} v_k = 2$, which implies $c < d < b$. If $a = c$, then $d < b$, $u_d = 0 < 1 = v_d$, and $\bu - \be_b + \be_d = \be_c + \be_d = \bv \in B$; symmetrically if $a = d$, then $j = c$ gives $\bu - \be_b + \be_c = \bv \in B$. If $a \notin \{c, d\}$, then both $c, d < b$ satisfy $u_c = 0 < 1 = v_c$ and $u_d = 0 < 1 = v_d$. Because the pairs in $\mathcal{F}$ are pairwise disjoint, $a$ belongs to at most one pair of $\mathcal{F}$, so at least one $j \in \{c, d\}$ satisfies $\{a, j\} \notin \mathcal{F}$, yielding $\bu - \be_b + \be_j \in B$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:asymmetric}]
+(i) For $n \ge 4$, $M_n$ has $\mathcal{F} = \{\{2, 3\}\}$, a single adjacent pair, so $M_n$ satisfies both LSAE and RSAE by Lemma~\ref{lem:adjpair}. To see that $M_n$ fails LSSE and RSSE, take $\bu = \be_2 + \be_4 \in B(M_n)$ and $\bv = \be_1 + \be_3 \in B(M_n)$.
+\begin{itemize}[leftmargin=1.5em]
+  \item For LSSE at $i = 2$: $u_2 = 1 > 0 = v_2$ and $u_1 = 0 < 1 = v_1$. The unique $j < 2$ with $u_j < v_j$ is $j = 1$, for which $\bv + \be_2 - \be_1 = \be_2 + \be_3 \notin B(M_n)$.
+  \item For RSSE applied to $(\bv, \bu)$ at $i = 3$: $v_3 = 1 > 0 = u_3$ and $\sum_{k=4}^n v_k = 0 < 1 = \sum_{k=4}^n u_k$. The unique $j > 3$ with $v_j < u_j$ is $j = 4$, for which $\bu + \be_3 - \be_4 = \be_2 + \be_3 \notin B(M_n)$.
+\end{itemize}
+By Theorem~\ref{thm:main}, $M_n$ is not a PLP-polymatroid in $1 < 2 < \dots < n$. Sharpness of $n = 4$ follows from \cite[Example~2.6]{HH02}, since every discrete polymatroid on $n \le 3$ elements is of Veronese type and hence PLP.
+
+(ii) For $n \ge 6$, $N_n$ has $\mathcal{F} = \{\{1, 2\}, \{3, 4\}, \{5, 6\}\}$, three pairwise disjoint adjacent pairs, so $N_n$ satisfies both LSAE and RSAE by Lemma~\ref{lem:adjpair}. Note that $N_n$ is connected (for any $x, y \in [n]$, there is an element $z \in [n]$ in a parallel class disjoint from both $x$ and $y$, so $\be_x + \be_z, \be_y + \be_z \in B(N_n)$ gives edge $\{x, y\}$ in $G(B(N_n))$). For each pair $P \in \mathcal{F}$, $\rho(P) = 1$, $B(N_n)_P = \{\be_x + \be_y : x \in P,\ y \in P^c\} = B(U_{1,2}) \times B(U_{1, n-2})$, so both $G(B(U_{1,2}))$ and $G(B(U_{1, n-2}))$ are connected (as $|P| = 2$ and $|P^c| = n - 2 \ge 4$). Hence all three pairs $\{1, 2\}, \{3, 4\}, \{5, 6\}$ are $2$-element flacets of $N_n$.
+
+Suppose $\pi(N_n)$ were a PLP-polymatroid for some permutation $\pi$ of $[n]$. Then $\pi(N_n)$ satisfies LSSE by Theorem~\ref{thm:main}, and since $n \ge 6$, every $2$-element flacet satisfies $2 \le |F| \le n - 2$, so by Corollary~\ref{cor:flacet} its image under $\pi$ must be either the $2$-element prefix $\{1, 2\}$ or the $2$-element suffix $\{n - 1, n\}$. By the pigeonhole principle, three pairwise disjoint $2$-element flacets cannot all map into the two-element collection $\{\{1, 2\}, \{n-1, n\}\}$ (formally proved for all $n \ge 6$ in \texttt{LuPLP.\allowbreak nn\_three\_flacets\_obstruction\_all\_n}). Hence $N_n$ is not isomorphic to any PLP-polymatroid, and fails LSSE and RSSE under every permutation of $[n]$ by Corollary~\ref{cor:conj1}(i). Finally, $n = 6$ is sharp among matroids: every excluded minor for the class of lattice path matroids has at least $6$ elements \cite{Bonin10} (and we also confirm exhaustively in Table~\ref{tab:exhaustive} that all $497$ labeled matroids on $1 \le n \le 5$ are isomorphic to lattice path matroids).
+\end{proof}
+
+\section{Computational Verification and Quantitative Summary}
+
+Although all main theorems above are proved analytically for all $n \ge 1$ and $d \ge 0$, we also provide an exact integer and rational verification suite (\texttt{verify/\allowbreak verify\_zero\_float.py}, zero floating-point operations, AST footprint $(0, 0, 0)$) and a $50$-digit \texttt{mpmath} cross-check (\texttt{verify/\allowbreak hp\_check.py}) confirming our characterization and sharpness families across finite benchmarks. Table~\ref{tab:exhaustive} summarizes the exhaustive finite verification of Theorem~\ref{thm:main} and Corollary~\ref{cor:conj1}, and Table~\ref{tab:families} records the exact invariants of our infinite obstruction and sharpness families for $4 \le n \le 8$.
+
+\begin{table}[ht]
+\centering
+\caption{Exhaustive exact verification of the fixed-order equivalence (Theorem~\ref{thm:main}: $\text{PLP} \Leftrightarrow \text{2SSE} \Leftrightarrow \text{LSSE} \Leftrightarrow \text{RSSE}$) and isomorphism-to-PLP counts across all labeled matroids ($1 \le n \le 5$), all labeled rank-$2$ matroids and rank-$3$ paving matroids ($n = 6$), and deterministic non-matroid discrete polymatroids ($n = 4$). The final column counts LSSE/RSSE/PLP mismatches.}
+\label{tab:exhaustive}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Finite class (all ranks unless stated) & Total & Fixed-order PLP & Non-iso PLP & Mismatches \\
+\midrule
+All labeled matroids, $n = 1$ & 2 & 2 & 0 & 0 \\
+All labeled matroids, $n = 2$ & 5 & 5 & 0 & 0 \\
+All labeled matroids, $n = 3$ & 16 & 16 & 0 & 0 \\
+All labeled matroids, $n = 4$ & 68 & 62 & 0 & 0 \\
+All labeled matroids, $n = 5$ & 406 & 270 & 0 & 0 \\
+All rank-$2$ labeled matroids, $n = 6$ & 813 & 312 & 15 & 0 \\
+All rank-$3$ paving matroids, $n = 6$ & 271 & 4 & 240 & 0 \\
+Transversal polymatroids ($\deg 2, 3$), $n = 4$ & 165 & 91 & 12 & 0 \\
+Two-cut polymatroids ($d = 3, b_{\max} = 2$), $n = 4$ & 9 & 3 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We remark that the 15 non-iso-PLP rank-$2$ labeled matroids on $n = 6$ are precisely the $6! / (2^3 \cdot 3!) = 15$ labelings of $N_6 = D_4$, confirming both the uniqueness of $N_6$ at rank $2, n = 6$ and the sharpness threshold $n = 6$ of Theorem~\ref{thm:asymmetric}(ii). For $n = 4$, all $120$ unordered products $P_A P_B$ of two nonzero prime ideals on $[4]$ are verified to be isomorphic to LP-polymatroidal ideals ($14$ of which fail fixed-order PLP), matching Theorem~\ref{thm:product}(ii).
+
+\begin{table}[ht]
+\centering
+\caption{Exact base counts and flacet-face sizes for the infinite families of Theorem~\ref{thm:product}(iii) ($I_1 I_2 = P_{[1,n]} P_{[1,2]} P_{[2,3]}$, $|B| = 4n - 4$, $|B_{F_1}| = 2n - 4$) and Theorem~\ref{thm:asymmetric} ($M_n$, $|B| = \binom{n}{2} - 1$; $N_n$, $|B| = \binom{n}{2} - 3$).}
+\label{tab:families}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & $|B(I_1 I_2)|$ & $|B(I_1 I_2)_{F_1}|$ & $|B(M_n)|$ & $|B(N_n)|$ \\
+\midrule
+4 & 12 & 4 & 5 & n/a \\
+5 & 16 & 6 & 9 & n/a \\
+6 & 20 & 8 & 14 & 12 \\
+7 & 24 & 10 & 20 & 18 \\
+8 & 28 & 12 & 27 & 25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+We have completely and unconditionally resolved \cite[Conjecture~1]{Lu17} in all dimensions $n \ge 1$ and all ranks $d \ge 0$ by proving the strictly stronger fixed-order equivalence of Theorem~\ref{thm:main}: in the fixed linear order $1 < 2 < \dots < n$, a discrete polymatroid $\PP$ on $[n]$ is a pruned lattice path polymatroid if and only if it satisfies 2SSE, if and only if it satisfies LSSE, and if and only if it satisfies RSSE. Quantifying over ground-set permutations resolves Conjecture~1 up to isomorphism and specializes to an exchange-theoretic characterization of lattice path matroids (Corollary~\ref{cor:conj1}). We also corrected \cite[Example~2.5]{Lu17} and removed the auxiliary rank hypothesis in \cite[Proposition~2.7]{Lu17} (Proposition~\ref{prop:ex25}), settled Lu's product question after \cite[Proposition~2.10]{Lu17} negatively with jointly sharp thresholds $n = 4$ and total degree $d = 3$ (Theorem~\ref{thm:product}), and proved that the symmetry requirement in one-sided exchange is essential at the sharp thresholds $n = 4$ (fixed order) and $n = 6$ (up to isomorphism among matroids) via the explicit families $M_n$ and $N_n$ (Theorem~\ref{thm:asymmetric}).
+
+\appendix
+
+\section{Reproducibility, Computational Artifacts, and Lean~4 Formalization}\label{app:repro}
+
+All mathematical proofs of Theorems~\ref{thm:main}, \ref{thm:product}, and \ref{thm:asymmetric}, Corollary~\ref{cor:conj1}, and Proposition~\ref{prop:ex25} are completely self-contained in the body of this paper and do not depend on external files. For independent machine verification, the accompanying MIT-licensed repository provides exact Python scripts, a \texttt{pytest} suite, and a pure-\texttt{Init} Lean~4.36.0 formalization.
+
+\subsection{Computational Verification Scripts and Exact Scope}
+
+Every file in the repository uses LF line endings enforced by \texttt{.gitattributes} (\texttt{* text=auto eol=lf}) and is checksummed in \texttt{SHA256SUMS} (verified in continuous integration via \texttt{sha256sum --check SHA256SUMS}). Table~\ref{tab:scripts} lists each verification script, its exact command, and the exact finite scope it covers.
+
+\begin{table}[ht]
+\centering
+\caption{Verification artifacts, exact invocation commands, and exact finite ranges checked.}
+\label{tab:scripts}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+\toprule
+Artifact & Exact command & Exact scope verified \\
+\midrule
+\texttt{verify/\allowbreak verify\_zero\_float.py} & \texttt{python verify/\allowbreak verify\_zero\_float.py --check} & AST $(0,0,0)$ exact integer/rational replay of \texttt{verify/\allowbreak certificates.json}: all $497$ labeled matroids ($1 \le n \le 5$), all $813$ rank-$2$ matroids and $271$ rank-$3$ paving matroids ($n = 6$), $165$ transversal ($\deg 2, 3$) and $9$ two-cut ($d = 3, b_{\max} = 2$) polymatroids ($n = 4$), Example~2.5, all $120$ degree-$2$ prime products ($n = 4$), $I_1 I_2$ ($4 \le n \le 8$; all $n!$ permutations for $4 \le n \le 6$), $M_n$ ($4 \le n \le 10$), and $N_n$ ($6 \le n \le 10$; all $n!$ permutations for $n = 6, 7$). \\
+\addlinespace[4pt]
+\texttt{verify/\allowbreak hp\_check.py} & \texttt{python verify/\allowbreak hp\_check.py} & $50$-digit \texttt{mpmath} cross-check of exact rational PLP ratios, Bell-number rank-$2$ counts, face-size ratios $(n-2)/(2n-2)$ for $4 \le n \le 8$, and base densities of $M_n$ ($4 \le n \le 10$) and $N_n$ ($6 \le n \le 10$); prints \texttt{HP\_ALL\_PASS}. \\
+\addlinespace[4pt]
+\texttt{verify/\allowbreak check\_tex\_parity.py} & \texttt{python verify/\allowbreak check\_tex\_parity.py} & Parses real LaTeX cells of Tables~\ref{tab:exhaustive} and~\ref{tab:families} in \texttt{paper/main.tex} and verifies exact integer equality against \texttt{verify/\allowbreak certificates.json}. \\
+\addlinespace[4pt]
+\texttt{tests/\allowbreak test\_suite.py} & \texttt{pytest -v -W error} & Runs AST $(0,0,0)$ audit, certificate replay, $50$-digit check, TeX parity check, and adversarial negative controls (non-polymatroid base deletion, Example~2.5 failure, $n=4$ non-iso-PLP product, $M_4$ and $N_6$ asymmetric vs.\ symmetric separation). \\
+\addlinespace[4pt]
+\texttt{lean/} & \texttt{cd lean \&\& lake build \&\& lake env lean AuditAxioms.lean} & Lean~4.36.0 (\texttt{Init}-only, \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}) machine-checking all $15$ theorems in Table~\ref{tab:lean}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Verbatim Inventory of Lean~4.36.0 Theorems and Axiom Audit}
+
+The Lean~4 formalization (\texttt{lean/LuPLP/Core.lean} and \texttt{lean/LuPLP/Examples.lean}, indexed on \texttt{Fin n} corresponding to $0$-based coordinates $0, \dots, n - 1$) builds cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} and zero external library dependencies (pure \texttt{Init}). It formally machine-checks the entire all-dimension combinatorial and exchange-theoretic core (reversal duality, $\text{PLP} \Rightarrow \text{2SSE}$, the four-point LSSE separation lemma, and the discrete interval-connectivity dichotomy) together with the Example~2.5 refutation and the all-dimension obstruction and symmetry-sharpness theorems for $I_1 I_2$, $M_n$, and $N_n$. For complete precision on scope, the polyhedral facet-sufficiency step linking flacet confinement in $T_n$ to Edmonds' integral base-polytope description in Proposition~\ref{prop:connected} and the component-concatenation assembly of Theorem~\ref{thm:main} are proved analytically in Section~3 rather than formalized in Lean~4.
+
+Table~\ref{tab:lean} lists every audited theorem verbatim as verified by \texttt{lean/AuditAxioms.lean}. Every theorem uses at most the standard constructive Lean axioms $\{\texttt{propext}, \texttt{Quot.sound}\}$, with zero occurrences of \texttt{Classical.choice}, \texttt{sorryAx}, or \texttt{Lean.ofReduceBool}.
+
+\begin{table}[ht]
+\centering
+\caption{Verbatim list of all $15$ Lean~4.36.0 theorems audited by \texttt{lean/AuditAxioms.lean}.}
+\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+Lean~4 theorem name & Exact scope verified & Axioms (\texttt{\#print axioms}) \\
+\midrule
+\texttt{LuPLP.rsse\_iff\_lsse\_rev} & All $n \ge 0$, all $B$: $\text{RSSE}(B) \Leftrightarrow \text{LSSE}(\rev(B))$ & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.rsae\_iff\_lsae\_rev} & All $n \ge 0$, all $B$: $\text{RSAE}(B) \Leftrightarrow \text{LSAE}(\rev(B))$ & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.plp\_implies\_lsse} & All $n, d \ge 0$, all $(\ba,\bb,\balpha,\bbeta)$: $\text{PLP} \Rightarrow \text{LSSE}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.plp\_implies\_rsse} & All $n, d \ge 0$, all $(\ba,\bb,\balpha,\bbeta)$: $\text{PLP} \Rightarrow \text{RSSE}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.plp\_implies\_2sse} & All $n, d \ge 0$, all $(\ba,\bb,\balpha,\bbeta)$: $\text{PLP} \Rightarrow \text{2SSE}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.lsse\_four\_point\_separation} & All $n$, all $B, F, \rho_F$: Lemma~\ref{lem:4pt} & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.interval\_connectivity\_dichotomy} & All $n$, all $F, G_1, G_2$: Lemma~\ref{lem:dichotomy} & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.example25\_fails\_lsse} & Concrete $n = 4$: $(x_1, x_3)(x_2, x_4)$ fails LSSE & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.example25\_fails\_rsse} & Concrete $n = 4$: $(x_1, x_3)(x_2, x_4)$ fails RSSE & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.example25\_swap23\_is\_plp} & Concrete $n = 4$: $(x_1, x_2)(x_3, x_4)$ is PLP & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.product\_flacet\_obstruction\_all\_n} & All $n \ge 4$, all bijections $\pi$: $F_1, F_2 \notin T_n$ & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.mn\_satisfies\_lsae\_and\_rsae\_all\_n} & All $n \ge 0$: $M_n$ satisfies LSAE and RSAE & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.mn\_fails\_lsse\_and\_rsse\_all\_n} & All $n \ge 4$: $M_n$ fails LSSE and RSSE & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.nn\_satisfies\_lsae\_and\_rsae\_all\_n} & All $n \ge 0$: $N_n$ satisfies LSAE and RSAE & \texttt{[propext, Quot.sound]} \\
+\texttt{LuPLP.nn\_three\_flacets\_obstruction\_all\_n} & All $n \ge 6$, all bijections $\pi$: $P_0, P_1, P_2 \notin T_n$ & \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Bonin10}
+J.~E.~Bonin,
+\textit{Lattice path matroids: the excluded minors},
+Journal of Combinatorial Theory, Series~B \textbf{100} (2010), 585-599.
+
+\bibitem{BMN03}
+J.~Bonin, A.~de~Mier, and M.~Noy,
+\textit{Lattice path matroids: enumerative aspects and Tutte polynomials},
+Journal of Combinatorial Theory, Series~A \textbf{104} (2003), 63-94.
+
+\bibitem{Edmonds70}
+J.~Edmonds,
+\textit{Submodular functions, matroids, and certain polyhedra},
+in \textit{Combinatorial Structures and Their Applications},
+Gordon and Breach, New York, 1970, pp.~69-87.
+
+\bibitem{FS05}
+E.~M.~Feichtner and B.~Sturmfels,
+\textit{Matroid polytopes, nested sets and Bergman fans},
+Portugaliae Mathematica \textbf{62} (2005), 437-468.
+
+\bibitem{HH02}
+J.~Herzog and T.~Hibi,
+\textit{Discrete polymatroids},
+Journal of Algebraic Combinatorics \textbf{16} (2002), 239-268.
+
+\bibitem{HH11}
+J.~Herzog and T.~Hibi,
+\textit{Monomial Ideals},
+Graduate Texts in Mathematics \textbf{260}, Springer, London, 2011.
+
+\bibitem{HHV05}
+J.~Herzog, T.~Hibi, and M.~Vladoiu,
+\textit{Ideals of fiber type and polymatroids},
+Osaka Journal of Mathematics \textbf{42} (2005), 807-829.
+
+\bibitem{Lu17}
+D.~Lu,
+\textit{Discrete polymatroids satisfying a stronger symmetric exchange property},
+Journal of Algebra \textbf{490} (2017), 21-54 (arXiv:1412.4496v4).
+
+\bibitem{Schweig11}
+J.~Schweig,
+\textit{Toric ideals of lattice path matroids and polymatroids},
+Journal of Pure and Applied Algebra \textbf{215} (2011), 2660-2665.
+
+\bibitem{White80}
+N.~L.~White,
+\textit{A unique exchange property for bases},
+Linear Algebra and its Applications \textbf{31} (1980), 81-91.
+
+\end{thebibliography}
+
+\end{document}
